@@ -78,12 +78,12 @@ Este proyecto documenta la implementación, hardening y monitoreo continuo de co
 
 ## 📚 Hitos del Proyecto
 
-1. **[Hito 01: Hardening de SSH](01-Hardening-Linux-SSH)** — Configuración de claves Ed25519, desactivación de accesos por contraseña y verificación de la configuración efectiva en tiempo de ejecución (`sshd -T`).
-2. **[Hito 02: Firewall y Control de Acceso con UFW](02-Firewall-UFW)** — Reglas restrictivas por IP de origen, eliminación de redundancias y política global de denegación entrante.
-3. **[Hito 03: Servicios Web Seguros con Nginx y TLS](03-Servicios-Web-HTTPSS-Nginx)** — Implementación de certificados TLS, cifrados seguros, redirección HTTP a HTTPS y cabeceras de protección.
-4. **[Hito 04: Prevención de Fuerza Bruta con Fail2ban](04-Mitigacion-Fuerza-Bruta-Fail2ban)** — Protección contra ataques de diccionario basada en análisis de logs, jaulas personalizadas y exclusión de la IP administrativa.
-5. **[Hito 05: Respaldos Automatizados y Prueba de Restauración](05-Automatizacion-Respaldos-Bash-Cron)** — Script en Bash para empaquetado de datos/configuraciones, programación en `cron` y prueba de extracción de recuperación.
-6. **[Hito 06: Monitoreo SIEM y Auditoría Web con Wazuh](06-Deteccion-Monitoreo-Wazuh-SIEM)**  (ver [informe de incidente](INCIDENT-REPORT))— Despliegue de agente Wazuh, ingesta de logs de Nginx (`access.log`), auditoría de seguridad con Nmap/Gobuster y detección de eventos en tiempo real con mapeo MITRE ATT&CK (T1595.002).
+1. **[Hito 01: Hardening de SSH](01-Hardening-Linux-SSH.md)** — Configuración de claves Ed25519, desactivación de accesos por contraseña y verificación de la configuración efectiva en tiempo de ejecución (`sshd -T`).
+2. **[Hito 02: Firewall y Control de Acceso con UFW](02-Firewall-UFW.md)** — Reglas restrictivas por IP de origen, eliminación de redundancias y política global de denegación entrante.
+3. **[Hito 03: Servicios Web Seguros con Nginx y TLS](03-Servicios-Web-HTTPSS-Nginx.md)** — Implementación de certificados TLS, cifrados seguros, redirección HTTP a HTTPS y cabeceras de protección.
+4. **[Hito 04: Prevención de Fuerza Bruta con Fail2ban](04-Mitigacion-Fuerza-Bruta-Fail2ban.md)** — Protección contra ataques de diccionario basada en análisis de logs, jaulas personalizadas y exclusión de la IP administrativa.
+5. **[Hito 05: Respaldos Automatizados y Prueba de Restauración](05-Automatizacion-Respaldos-Bash-Cron.md)** — Script en Bash para empaquetado de datos/configuraciones, programación en `cron` y prueba de extracción de recuperación.
+6. **[Hito 06: Monitoreo SIEM y Auditoría Web con Wazuh](06-Deteccion-Monitoreo-Wazuh-SIEM.md)**  (ver [informe de incidente](INCIDENT-REPORT.md))— Despliegue de agente Wazuh, ingesta de logs de Nginx (`access.log`), auditoría de seguridad con Nmap/Gobuster y detección de eventos en tiempo real con mapeo MITRE ATT&CK (T1595.002).
 
 ---
 
@@ -92,13 +92,13 @@ Este proyecto documenta la implementación, hardening y monitoreo continuo de co
 | Control Evaluado          | Escenario de Prueba                                                                                       | Resultado Esperado                                                                       | Evidencia Visual                                 |
 | :------------------------ | :-------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- | :----------------------------------------------- |
 | **SSH Hardening**         | Conexión con `PubkeyAuthentication=no`                                                                    | Rechazo con `Permission denied (publickey)`                                              | ![Descripción de la imagen](assets/imagen11.png) |
-| **UFW Firewall**          | Escaneo de puertos y verificación de tabla                                                                | Solo puertos 80, 443 (Anywhere) y 22 (solo 192.168.233.1, IP de administración) abiertos | ![[imagen21.png]]                                |
-| **Nginx HTTPS**           | Inspección de cabeceras HTTP con `curl -I`                                                                | Redirección 301 a HTTPS y presencia de cabeceras de seguridad                            | ![[imagen22.png]]                                |
-| **Fail2ban**              | Intentos fallidos repetidos por SSH desde Kali (con regla UFW temporal para la prueba, eliminada después) | Bloqueo de la IP atacante y registro en `jail.local`                                     | ![[imagen23.png]]                                |
-| **Respaldos**             | Ejecución de script y descompresión en `/tmp`                                                             | Generación del `.tar.gz` e integridad de archivos comprobada                             | ![[imagen24.png]]                                |
-| **Wazuh SIEM & Ingesta**  | Agente Wazuh monitorizando `/var/log/nginx/access.log`                                                    | Estado del agente `Active` (001) y recepción continua de eventos en el Manager           | ![[imagen25.png]]                                |
-| **Detección Web & MITRE** | Escaneo de directorios con Gobuster y Nmap desde Kali Linux                                               | Alerta de severidad alta (Regla 31151) y correlación con **MITRE ATT&CK T1595.002**      | ![[imagen26.png]]                                |
-| **Remediación & IR**      | Eliminación de `web.zip`/`README.txt` y re-evaluación con `curl`/`Gobuster`                               | Respuesta `HTTP 404 Not Found` y confirmación de cierre de la vulnerabilidad             | ![[imagen20.png]]                                |
+| **UFW Firewall**          | Escaneo de puertos y verificación de tabla                                                                | Solo puertos 80, 443 (Anywhere) y 22 (solo 192.168.233.1, IP de administración) abiertos | ![Descripción de la imagen](assets/imagen21.png) |
+| **Nginx HTTPS**           | Inspección de cabeceras HTTP con `curl -I`                                                                | Redirección 301 a HTTPS y presencia de cabeceras de seguridad                            | ![Descripción de la imagen](assets/imagen22.png) |
+| **Fail2ban**              | Intentos fallidos repetidos por SSH desde Kali (con regla UFW temporal para la prueba, eliminada después) | Bloqueo de la IP atacante y registro en `jail.local`                                     | ![Descripción de la imagen](assets/imagen23.png) |
+| **Respaldos**             | Ejecución de script y descompresión en `/tmp`                                                             | Generación del `.tar.gz` e integridad de archivos comprobada                             | ![Descripción de la imagen](assets/imagen24.png) |
+| **Wazuh SIEM & Ingesta**  | Agente Wazuh monitorizando `/var/log/nginx/access.log`                                                    | Estado del agente `Active` (001) y recepción continua de eventos en el Manager           | ![Descripción de la imagen](assets/imagen25.png) |
+| **Detección Web & MITRE** | Escaneo de directorios con Gobuster y Nmap desde Kali Linux                                               | Alerta de severidad alta (Regla 31151) y correlación con **MITRE ATT&CK T1595.002**      | ![Descripción de la imagen](assets/imagen26.png) |
+| **Remediación & IR**      | Eliminación de `web.zip`/`README.txt` y re-evaluación con `curl`/`Gobuster`                               | Respuesta `HTTP 404 Not Found` y confirmación de cierre de la vulnerabilidad             | ![Descripción de la imagen](assets/imagen20.png) |
 
 ---
 
@@ -178,4 +178,4 @@ Este proyecto me ha permitido comprender y poner a prueba los siguientes princip
 
 ## 📜 Licencia
 
-Este proyecto está bajo la Licencia **MIT** - consulta el archivo [LICENSE](LICENSE) para más detalles.
+Este proyecto está bajo la Licencia **MIT** - consulta el archivo [LICENSE](LICENSE.md) para más detalles.
