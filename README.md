@@ -175,7 +175,3 @@ Este proyecto me ha permitido comprender y poner a prueba los siguientes princip
 * **Los controles de seguridad deben ser medibles y reproducibles:** Documentar los comandos de verificación y las salidas reales aporta transparencia y rigor técnico a la administración de sistemas.
 
 ---
-
-## 📜 Licencia
-
-Este proyecto está bajo la Licencia **MIT** - consulta el archivo [LICENSE](LICENSE.md) para más detalles.
