@@ -173,4 +173,4 @@ Las plantillas omiten datos sensibles del entorno. Antes de reutilizarlas hay qu
 
 ---
 
-**[Ionut Sebastian Cristea](https://github.com/seseby)** · Estudiante de ASIR · [Portfolio académico](https://github.com/seseby/ASIR)
+**[Ionut Sebastian Cristea](https://github.com/seseby)**
