@@ -1,69 +1,46 @@
-# Hito 01: Hardening Estricto del Servicio SSH
+# 01 · Acceso SSH con claves Ed25519
 
-## 🎯 Objetivo
-Eliminar la superficie de ataque por fuerza bruta sobre el servicio SSH en el servidor Ubuntu (`192.168.233.140`), restringiendo el acceso exclusivamente a clientes autorizados mediante llaves criptográficas asimétricas (Ed25519) y aplicando la política de mínimo privilegio.
+## Objetivo
 
----
+Restringir el acceso remoto a Ubuntu Server (`192.168.233.140`) y comprobar qué ocurre cuando el cliente no presenta una clave.
 
-## 🔑 1. Aprovisionamiento de Claves Criptográficas
-Se generaron pares de claves SSH utilizando el algoritmo moderno **Ed25519** en los clientes autorizados (Windows PowerShell y Ubuntu Client) y se exportaron las claves públicas hacia el servidor.
+## Configuración
 
-* **Comando de generación (Cliente):**
-  ```powershell
-  ssh-keygen -t ed25519 -C "admin-homelab"
-  ```
-* **Comando de despliegue de clave pública desde PowerShell:**
-  ```powershell
-  Get-Content C:\Users\sebas\.ssh\id_ed25519.pub | ssh sebastian@192.168.233.140 "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
-  ```
-* **Verificación de permisos estrictos en el servidor:**
-  ```bash
-  chmod 700 ~/.ssh
-  chmod 600 ~/.ssh/authorized_keys
-  ```
+Generé un par de claves en cada cliente autorizado (Windows y Ubuntu) con `ssh-keygen -t ed25519 -C "admin-homelab"`. Añadí solo las claves públicas a `~/.ssh/authorized_keys` de la cuenta `sebastian`. En el servidor apliqué permisos `700` al directorio y `600` al archivo.
 
----
+La [plantilla de OpenSSH](../configs/ssh/sshd_config.example) incluye estos ajustes.
 
-## ⚙️ 2. Modificaciones de Seguridad en `/etc/ssh/sshd_config`
-Se editaron las directivas principales en la configuración del demonio SSH (`sshd`):
+```text
+PermitRootLogin no
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitEmptyPasswords no
+```
 
-| Directiva | Valor Aplicado | Justificación de Ciberseguridad |
-| :--- | :--- | :--- |
-| `PubkeyAuthentication` | `yes` | Habilita la autenticación mediante par de llaves pública/privada. |
-| `PasswordAuthentication` | `no` | **Inhabilita el acceso por contraseña**, mitigando ataques de diccionario y fuerza bruta. |
-| `PermitRootLogin` | `no` | Impide el inicio de sesión directo como `root`, forzando el uso de cuentas de usuario estándar y `sudo`. |
-| `PermitEmptyPasswords` | `no` | Deniega el acceso a cuentas que no tengan contraseña configurada. |
-| `MaxAuthTries` | `3` | Limita el número de reintentos de autenticación por conexión para mitigar el escaneo activo. |
-| `AllowUsers` | `sebastian` | Restringe el acceso SSH exclusivamente a los usuarios explícitamente autorizados. |
+Las notas también recogen `MaxAuthTries 3` y `AllowUsers sebastian`. La plantilla publicada no activa esas dos directivas y las capturas no permiten confirmar sus valores efectivos.
 
-**Validación sintáctica y reinicio seguro del servicio:**
-Antes de aplicar la configuración, se valida la sintaxis para evitar bloqueos accidentales de gestión:
+## Validación y evidencias
+
+OpenSSH carga también los fragmentos de `/etc/ssh/sshd_config.d/`. Antes de cerrar la sesión de administración conviene validar la sintaxis, recargar el servicio y comprobar el acceso con clave en una segunda sesión.
 
 ```bash
-sudo sshd -t
-sudo systemctl reload ssh
+sudo sshd -t && sudo systemctl reload ssh
+sudo sshd -T | grep -Ei '^(passwordauthentication|pubkeyauthentication|permitrootlogin|kbdinteractiveauthentication|maxauthtries|allowusers) '
 ```
+
+En la comprobación original consulté `PasswordAuthentication` y obtuve `no`.
+
+![Salida de sshd -T con passwordauthentication no](../assets/imagen11.png)
+
+Desde el cliente desactivé el uso de claves públicas para esa conexión. El servidor respondió con `Permission denied (publickey)`.
+
+![El servidor rechaza la conexión de sebastian sin clave pública](../assets/imagen12.png)
+
+## Resultado y límites
+
+La prueba confirma el rechazo sin clave para esa cuenta. Para documentar también el acceso permitido faltaría una captura de inicio de sesión con la clave autorizada.
 
 ---
 
-## 🧪 3. Auditoría y Verificación de Seguridad
-
-### A. Verificación de la Configuración Efectiva en Tiempo de Ejecución (Runtime)
-Debido a que Ubuntu Server puede procesar archivos de configuración secundarios en `/etc/ssh/sshd_config.d/*.conf`, se verifica la directiva efectiva procesada por el demonio OpenSSH:
-
-```bash
-sudo sshd -T | grep -i passwordauthentication
-```
-* **Salida obtenida:**![Descripción de la imagen](../assets/imagen11.png)
-
-### B. Prueba de Estrés / Intento de Login por Contraseña
-Se ejecutó un intento deliberado de autenticación omitiendo las llaves públicas desde un cliente no autorizado:
-
-```powershell
-ssh -o PubkeyAuthentication=no sebastian@192.168.233.140
-```
-
-* **Resultado obtenido:** `Permission denied (publickey)`.
-* **Conclusión:** El servidor rechaza cualquier solicitud que no presente una firma criptográfica válida en `authorized_keys`.
-![Descripción de la imagen](../assets/imagen12.png)
----
+[Índice del laboratorio](../README.md) | Siguiente · [UFW](../docs/02-firewall-ufw.md)

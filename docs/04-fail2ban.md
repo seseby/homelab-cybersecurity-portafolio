@@ -1,92 +1,48 @@
-# Hito 04: Mitigación de Fuerza Bruta con Fail2ban (H-IPS Basado en Logs)
+# 04 · Bloqueo temporal de SSH con Fail2ban
 
-## 🎯 Objetivo
-Implementar un sistema de prevención de intromisiones basado en host (H-IPS reactivo) mediante **Fail2ban** en el servidor Ubuntu (`192.168.233.140`), monitorizando los registros de autenticación en tiempo real para bloquear dinámicamente direcciones IP mediante reglas automáticas en el firewall UFW ante intentos fallidos reiterados.
+## Objetivo
 
----
+Seguir un fallo de autenticación desde `auth.log` hasta la regla de rechazo en UFW y comprobar el desbloqueo.
 
-## ⚙️ 1. Instalación y Configuración de Jaula (`jail.local`)
+## Configuración
 
-Se instaló el servicio y se creó el archivo de configuración local para evitar que las actualizaciones del paquete sobrescriban los parámetros personalizados:
+La [plantilla de Fail2ban](../configs/fail2ban/jail.local.example) activa la protección `sshd` con `maxretry = 3`, una ventana de 10 minutos y un bloqueo de 10 minutos mediante UFW.
 
-```bash
-sudo apt update && sudo apt install fail2ban -y
-sudo cp /etc/fail2ban/jail.conf /etc/fail2ban/jail.local
-sudo nano /etc/fail2ban/jail.local
-```
+> **Excepción importante.** La plantilla incluye `192.168.233.136` en `ignoreip`. Las capturas muestran esa IP bloqueada. Para reproducir la prueba se necesita un cliente autorizado en UFW que quede fuera de las excepciones de Fail2ban y una vía de administración independiente.
 
-### Configuración de Parámetros Globales y Jaula SSH (`[sshd]`):
-
-```ini
-[DEFAULT]
-# Excluir la IP de administración para evitar el autobaneo accidental
-ignoreip = 127.0.0.1/8 ::1 192.168.233.136
-
-# Tiempo de bloqueo (10 minutos)
-bantime  = 10m
-# Ventana de tiempo para contabilizar reintentos
-findtime = 10m
-# Número máximo de fallos permitidos
-maxretry = 3
-# Integración directa con UFW
-banaction = ufw
-
-[sshd]
-enabled = true
-port    = ssh
-logpath = %(sshd_log)s
-backend = %(sshd_backend)s
-```
-
-**Reinicio del servicio:**
-```bash
-sudo systemctl restart fail2ban
-```
-
----
-
-## 🧪 2. Prueba de Concepto: Simulación de Ataque y Análisis de Registros
-
-### A. Ejecución de Ataque Simulado
-Dado que la autenticación por contraseña está deshabilitada (`PasswordAuthentication no`), la simulación de intentos fallidos se realizó forzando solicitudes de contraseña sin clave pública o con usuarios inexistentes desde la máquina cliente (`192.168.233.136`):
+## Validación y evidencias
 
 ```bash
-ssh -o PubkeyAuthentication=no usuariofalso@192.168.233.140
-```
-![Descripción de la imagen](../assets/imagen14.png)
-*(Se ejecutaron 4 intentos fallidos consecutivos).*
-
-### B. Inspección del Log de Autenticación (`/var/log/auth.log`)
-El servidor registró las anomalías en el log del sistema:
-
-![Descripción de la imagen](../assets/imagen15.png)
-
----
-
-## 📊 3. Verificación de Baneo Automático en UFW y Desbloqueo Manual
-
-### A. Estado de la Jaula en Fail2ban
-```bash
+sudo fail2ban-client get sshd ignoreip
 sudo fail2ban-client status sshd
+sudo ufw status numbered
 ```
 
-![Descripción de la imagen](../assets/imagen16.png)
+El registro recoge intentos con un usuario inexistente desde `192.168.233.136`. Fail2ban muestra esa dirección en la lista de bloqueos y UFW sitúa la regla `REJECT` antes del permiso de SSH.
 
-### B. Inyección Automática de Regla en UFW
-Fail2ban inyectó una regla de rechazo dinámico al inicio de la cadena de UFW:
+![Estado de sshd y regla REJECT para 192.168.233.136 antes del permiso del puerto 22](../assets/imagen23.png)
 
-```bash
-sudo ufw status
-```
+<details>
+<summary>Secuencia de la prueba inicial</summary>
 
-![Descripción de la imagen](../assets/imagen17.png)
+![El cliente pasa de un rechazo de autenticación a una conexión rechazada](../assets/imagen14.png)
 
-### C. Procedimiento de Unban (Desbloqueo de Gestión)
-Se verificó el procedimiento operativo para levantar el bloqueo administrativo sobre la IP:
+![Entradas de auth.log para un usuario inexistente desde 192.168.233.136](../assets/imagen15.png)
 
-```bash
-sudo fail2ban-client set sshd unbanip 192.168.233.136
-```
-![Descripción de la imagen](../assets/imagen18.png)
+![Fail2ban registra siete fallos acumulados y una IP bloqueada](../assets/imagen16.png)
+
+![UFW muestra un rechazo para el origen bloqueado por encima del permiso SSH](../assets/imagen17.png)
+
+</details>
+
+Después del desbloqueo manual con `sudo fail2ban-client set sshd unbanip 192.168.233.136`, la lista quedó vacía.
+
+![Estado de sshd tras el desbloqueo con cero direcciones bloqueadas](../assets/imagen18.png)
+
+## Resultado y límites
+
+Las capturas acreditan el bloqueo y su retirada manual. El rechazo en UFW figura con destino `Anywhere`, por lo que su alcance puede afectar a otros servicios. No se conserva la lista efectiva de excepciones de esa sesión ni una prueba de expiración automática.
+
 ---
 
+Anterior · [Nginx](../docs/03-nginx-https.md) | [Índice del laboratorio](../README.md) | Siguiente · [Copias](../docs/05-backup-restore.md)

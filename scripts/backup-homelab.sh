@@ -1,71 +1,40 @@
 #!/bin/bash
+set -euo pipefail
+umask 077
 
-# ===========================================================================>
-# Script de Respaldo Automatizado - Homelab Cybersecurity
-# ===========================================================================>
+backup_dir=/var/backups/homelab
+log_file=/var/log/homelab_backup.log
+sources=(etc/ssh/sshd_config etc/nginx/sites-available etc/fail2ban/jail.local var/www/homelab)
 
-# Directorio donde se almacenarán los backups
-BACKUP_DIR="/var/backups/homelab"
+log() {
+    printf '[%s] %s\n' "$(date -Is)" "$*" >> "$log_file"
+}
 
-# Fecha y hora para identificar cada backup
-DATE=$(date +%Y-%m-%d_%H%M%S)
+tmp=''
+cleanup() {
+    local rc=$?
+    if [[ -n "$tmp" ]]; then rm -f -- "$tmp"; fi
+    if (( rc != 0 )); then log "ERROR en la fase de $stage (código $rc)"; fi
+}
+stage=preparación
+trap cleanup EXIT
+trap 'exit 1' INT TERM HUP
+exec 2>> "$log_file"
+mkdir -p "$backup_dir"
+log "Inicio de la copia"
 
-# Nombre completo del archivo de backup
-BACKUP_FILE="$BACKUP_DIR/homelab_backup_$DATE.tar.gz"
+stage=compresión
+tmp=$(mktemp "$backup_dir/.partial.XXXXXXXX")
+tar -czf "$tmp" -C / "${sources[@]}"
 
-# Archivo de registro
-LOG_FILE="/var/log/homelab_backup.log"
+stage=verificación
+tar -tzf "$tmp" > /dev/null
+archive="$backup_dir/homelab_backup_$(date +%Y-%m-%d_%H%M%S_%N).tar.gz"
+mv -- "$tmp" "$archive"
+tmp=''
+log "Copia creada en $archive"
 
-
-# ===========================================================================>
-# CREAR DIRECTORIO DE BACKUPS
-# ===========================================================================>
-
-# Asegurar que el directorio de respaldos existe
-mkdir -p "$BACKUP_DIR"
-
-echo "[$(date)] Starting Homelab Backup Process..." >> "$LOG_FILE"
-
-
-# ===========================================================================>
-# CREAR BACKUP
-# ===========================================================================>
-
-# Comprimir los archivos de configuración y el sitio web
-tar -czf "$BACKUP_FILE" \
-    /etc/ssh/sshd_config \
-    /etc/nginx/sites-available \
-    /etc/fail2ban/jail.local \
-    /var/www/homelab \
-    2>> "$LOG_FILE"
-
-
-# ===========================================================================>
-# COMPROBAR RESULTADO
-# ===========================================================================>
-
-if [ $? -eq 0 ]; then
-
-    echo "[$(date)] SUCCESS: Backup created at $BACKUP_FILE" >> "$LOG_FILE"
-
-
-    # =======================================================================>
-    # ROTACIÓN DE BACKUPS
-    # =======================================================================>
-
-    # Eliminar backups de más de 7 días
-    find "$BACKUP_DIR" \
-        -type f \
-        -name "homelab_backup_*.tar.gz" \
-        -mtime +7 \
-        -delete \
-        2>> "$LOG_FILE"
-
-    echo "[$(date)] Retention policy applied (removed backups older than 7 da>
-        >> "$LOG_FILE"
-
-else
-
-    echo "[$(date)] ERROR: Backup failed!" >> "$LOG_FILE"
-
-fi
+stage=rotación
+find "$backup_dir" -maxdepth 1 -type f -name 'homelab_backup_*.tar.gz' \
+    -mmin +10079 -delete
+log "Rotación completada (7 días)"

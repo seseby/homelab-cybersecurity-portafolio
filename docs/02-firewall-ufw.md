@@ -1,72 +1,41 @@
-# Hito 02: Configuración de Firewall Perimetral con UFW
+# 02 · Filtrado de tráfico con UFW
 
-## 🎯 Objetivo
-Implementar una política de filtrado de tráfico basada en el principio de mínimo privilegio mediante **UFW (Uncomplicated Firewall)** en el servidor Ubuntu (`192.168.233.140`), restringiendo los accesos administrativos exclusivamente a IPs autorizadas y exponiendo de forma segura los servicios web.
+## Objetivo
 
----
+Limitar el acceso SSH a los clientes autorizados y permitir el tráfico web hacia `192.168.233.140`.
 
-## 🛡️ 1. Definición de Políticas por Defecto
-Se establece una postura de seguridad defensiva por defecto (*Default Deny*), bloqueando todo el tráfico entrante no solicitado y permitiendo las conexiones salientes:
+## Configuración
+
+En Ubuntu Server configuré una política de denegación de entrada y permiso de salida. Antes de activar UFW añadí la excepción para el cliente de administración de esta fase.
 
 ```bash
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
+sudo ufw allow from 192.168.233.136 to any port 22 proto tcp
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
 ```
+
+Al repetir la práctica por SSH hay que sustituir la IP por la del cliente actual y mantener acceso a la consola de la máquina virtual antes de ejecutar `sudo ufw enable`.
+
+## Validación y evidencias
+
+Consulté `sudo ufw status verbose` y comparé el resultado con las reglas iniciales.
+
+| Puerto TCP | Origen inicial | Origen en la captura |
+| --- | --- | --- |
+| 22 · SSH | `192.168.233.136` | `192.168.233.136` y `192.168.233.1` |
+| 80 · HTTP | Cualquiera | Cualquiera en IPv4 e IPv6 |
+| 443 · HTTPS | Cualquiera | Cualquiera en IPv4 e IPv6 |
+
+![UFW activo con dos orígenes SSH y los puertos web abiertos en IPv4 e IPv6](../assets/imagen21.png)
+
+## Resultado y límites
+
+Las notas recogen una conexión SSH y una petición web correctas desde `.136`. La captura muestra las reglas activas. Para acreditar el descarte desde un tercer origen haría falta registrar esa prueba.
+
+En la fase de Wazuh, `.136` identifica a Kali y `.1` a Windows. Conviene revisar la lista de acceso al cambiar de cliente. El [hito 04](04-fail2ban.md) muestra cómo un rechazo temporal puede preceder a una regla de permiso.
 
 ---
 
-## 🔒 2. Reglas de Filtrado Específicas
-
-### A. Restricción del Acceso SSH por IP de Origen
-En lugar de exponer el puerto administrativo a cualquier origen (`Anywhere`), se aplica el principio de mínimo privilegio restringiendo SSH exclusivamente a la dirección IP de la estación de administración (`192.168.233.136`):
-
-```bash
-sudo ufw allow from 192.168.233.136 to any port 22 proto tcp comment "SSH restrictivo desde cliente admin"
-```
-
-### B. Apertura de Servicios Web Puertos 80 (HTTP) y 443 (HTTPS)
-Para dar servicio web y permitir la redirección automática a HTTPS se habilitan los puertos específicos:
-
-```bash
-sudo ufw allow 80/tcp comment "HTTP Web Server"
-sudo ufw allow 443/tcp comment "HTTPS Secure Web Server"
-```
-
-> **Nota de Diseño:** Se omitió el uso de perfiles genéricos como `Nginx Full` para evitar duplicidad de reglas en la tabla de UFW y mantener un control de auditoría limpio puerto por puerto.
-
----
-
-## 📊 3. Habilitación y Verificación del Estado
-
-Se activa el firewall y se consulta la tabla de reglas activa:
-
-```bash
-sudo ufw enable
-sudo ufw status verbose
-```
-
-### Tabla de Reglas Activas Obtenida:
-
-```text
-Status: active
-Logging: on (low)
-Default: deny (incoming), allow (outgoing), disabled (routed)
-New profiles: skip
-
-To                         Action      From
---                         ------      ----
-22/tcp                     ALLOW IN    192.168.233.136
-80/tcp                     ALLOW IN    Anywhere
-443/tcp                    ALLOW IN    Anywhere
-80/tcp (v6)                ALLOW IN    Anywhere (v6)
-443/tcp (v6)               ALLOW IN    Anywhere (v6)
-```
-
----
-
-## 🧪 4. Pruebas de Verificación
-1. **Desde la IP autorizada (`192.168.233.136`):**
-   * Conexión SSH: **Exitosa** (`ssh sebastian@192.168.233.140`).
-   * Conexión Web: **Exitosa** (`curl -I http://192.168.233.140`).
-2. **Simulación desde IP no autorizada / Escaneo de puertos:**
-   * La solicitud al puerto 22 desde cualquier otra dirección IP del segmento es **descartada** (*Filtered/Dropped*) por UFW, previniendo el descubrimiento del servicio SSH.
+Anterior · [SSH](../docs/01-linux-hardening.md) | [Índice del laboratorio](../README.md) | Siguiente · [Nginx](../docs/03-nginx-https.md)

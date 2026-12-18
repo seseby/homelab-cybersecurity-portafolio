@@ -30,9 +30,9 @@ Durante un ejercicio en la red privada del laboratorio, dejé deliberadamente do
 | ¿Qué detectó Wazuh? | La regla `31151` generó alertas de nivel 10 sobre 15 durante el reconocimiento. |
 | ¿Qué mostraba Nginx? | Las peticiones a `web.zip` y `README.txt` devolvieron HTTP 200 sin generar alertas específicas por las descargas. |
 | ¿Cuánto duró la exposición? | Al menos 7 días y 7 horas entre la primera y la última observación conservadas. |
-| ¿Cómo comprobé el cierre? | Retiré ambos archivos y realicé cuatro comprobaciones independientes. Todas devolvieron HTTP 404. |
+| ¿Cómo comprobé el cierre? | Retiré ambos archivos y comprobé que ambas rutas devolvían HTTP 404. |
 
-El informe evalúa el impacto del ejercicio como informativo o bajo porque los archivos contenían un sitio estático sin credenciales. El nivel 10 corresponde a la alerta de reconocimiento.
+El informe evalúa el impacto del ejercicio como informativo o bajo por el contenido estático revisado y el único origen observado. El nivel 10 corresponde a la alerta de reconocimiento.
 
 **[Leer la cronología, las evidencias y las conclusiones](incident-reports/web-exposure.md)**
 
@@ -42,7 +42,7 @@ El diagrama representa la fase de monitorización en la subred privada `192.168.
 
 ```mermaid
 flowchart TD
-    A["Administración · Windows"] -->|SSH restringido| U["Ubuntu Server 24.04 LTS · 192.168.233.140"]
+    A["Administración · Windows"] -->|SSH restringido| U["Ubuntu Server 22.04.5 LTS · 192.168.233.140"]
     K["Kali Linux · 192.168.233.136"] -->|Pruebas web| U
     U --> N["Nginx · HTTPS"]
     N --> L["Registro de acceso de Nginx"]
@@ -85,7 +85,7 @@ Para reconstruir el ejercicio comparé las horas, las rutas solicitadas y los c�
 
 La prueba sin clave pública permite comprobar el rechazo con `Permission denied (publickey)`.
 
-![SSH · Rechazo de una conexión sin clave pública](assets/imagen11.png)
+![SSH · Rechazo de una conexión sin clave pública](assets/imagen12.png)
 
 </details>
 
@@ -117,11 +117,11 @@ La prueba evalúa la reacción ante fallos de autenticación repetidos. La lista
 </details>
 
 <details>
-<summary><strong>Copias · Prueba de recuperación</strong></summary>
+<summary><strong>Copias · Ejecución manual</strong></summary>
 
-Extraje la copia en un directorio temporal para revisar los archivos recuperados sin sobrescribir los originales.
+Comprobé los archivos creados tras ejecutar el script. El hito 05 detalla la prueba de extracción.
 
-![Copias · Prueba de recuperación](assets/imagen24.png)
+![Copias · Ejecución manual](assets/imagen24.png)
 
 </details>
 
@@ -167,7 +167,7 @@ Las plantillas omiten datos sensibles del entorno. Antes de reutilizarlas hay qu
 
 - **Comprobar la configuración que utiliza el servicio.** Con `sshd -T` revisé los valores efectivos de SSH, incluidos los ajustes de `sshd_config.d/`.
 - **Probar el acceso desde varios clientes.** El orden de las reglas de UFW y las excepciones de Fail2ban pueden cambiar el resultado para una misma IP.
-- **Revisar también las respuestas de error.** En Nginx utilicé `always` para aplicar las cabeceras de seguridad también a las respuestas 4xx y 5xx.
+- **Revisar también las respuestas de error.** Las respuestas 404 carecían de las cabeceras observadas en la portada. Queda pendiente comprobar la variante con `always`.
 - **Ensayar la recuperación.** Extraer una copia en una ruta temporal me permitió comprobar qué archivos podía recuperar.
 - **Conservar los registros originales.** Para determinar el alcance de la exposición necesité las respuestas HTTP que no habían generado alertas. Repetir las comprobaciones tras la retirada me permitió documentar el cierre.
 
