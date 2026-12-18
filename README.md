@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="INCIDENT-REPORT.md">Informe de incidente</a></strong> ·
+  <strong><a href="incident-reports/web-exposure.md">Informe de incidente</a></strong> ·
   <a href="#hitos-del-laboratorio">Hitos</a> ·
   <a href="#pruebas-y-evidencias">Evidencias</a> ·
   <a href="configs/">Configuraciones</a> ·
@@ -34,7 +34,7 @@ Durante un ejercicio en la red privada del laboratorio, dejé deliberadamente do
 
 El informe evalúa el impacto del ejercicio como informativo o bajo porque los archivos contenían un sitio estático sin credenciales. El nivel 10 corresponde a la alerta de reconocimiento.
 
-**[Leer la cronología, las evidencias y las conclusiones](INCIDENT-REPORT.md)**
+**[Leer la cronología, las evidencias y las conclusiones](incident-reports/web-exposure.md)**
 
 ## Arquitectura del laboratorio
 
@@ -65,16 +65,16 @@ flowchart TD
 
 | Documentación | Trabajo realizado |
 | --- | --- |
-| [01 · SSH con claves Ed25519](01-Hardening-Linux-SSH.md) | Verifiqué la configuración efectiva de SSH y el rechazo de conexiones sin clave pública. |
-| [02 · Filtrado de tráfico con UFW](02-Firewall-UFW.md) | Comprobé el acceso desde distintos orígenes con una política de denegación de entrada por defecto. |
-| [03 · HTTPS con Nginx](03-Servicios-Web-HTTPS-Nginx.md) | Configuré TLS 1.2 y 1.3, la redirección de HTTP a HTTPS y las cabeceras de seguridad. |
-| [04 · Protección de SSH con Fail2ban](04-Mitigacion-Fuerza-Bruta-Fail2ban.md) | Revisé el registro de autenticación, las excepciones administrativas y las reglas de bloqueo temporal. |
-| [05 · Copias y restauración](05-Automatizacion-Respaldos-Bash-Cron.md) | Programé copias con Bash y cron, con siete días de retención y una prueba de extracción en un directorio temporal. |
-| [06 · Detección con Wazuh](06-Deteccion-Monitoreo-Wazuh-SIEM.md) | Integré los registros de Nginx en el SIEM y contrasté las alertas con las peticiones originales. |
+| [01 · SSH con claves Ed25519](docs/01-linux-hardening.md) | Verifiqué la configuración efectiva de SSH y el rechazo de conexiones sin clave pública. |
+| [02 · Filtrado de tráfico con UFW](docs/02-firewall-ufw.md) | Comprobé el acceso desde distintos orígenes con una política de denegación de entrada por defecto. |
+| [03 · HTTPS con Nginx](docs/03-nginx-https.md) | Configuré TLS 1.2 y 1.3, la redirección de HTTP a HTTPS y las cabeceras de seguridad. |
+| [04 · Protección de SSH con Fail2ban](docs/04-fail2ban.md) | Revisé el registro de autenticación, las excepciones administrativas y las reglas de bloqueo temporal. |
+| [05 · Copias y restauración](docs/05-backup-restore.md) | Programé copias con Bash y cron, con siete días de retención y una prueba de extracción en un directorio temporal. |
+| [06 · Detección con Wazuh](docs/06-wazuh-siem.md) | Integré los registros de Nginx en el SIEM y contrasté las alertas con las peticiones originales. |
 
 ## Detección con Wazuh
 
-En el [hito 06](06-Deteccion-Monitoreo-Wazuh-SIEM.md) analicé una ráfaga de peticiones web asociada a la técnica **MITRE ATT&CK T1595.002**. El registro de alertas del 8 de octubre contiene **387 alertas de la regla 31151**. Ese recuento refleja activaciones de la regla y no permite calcular cuántos archivos se descargaron.
+En el [hito 06](docs/06-wazuh-siem.md) analicé una ráfaga de peticiones web asociada a la técnica **MITRE ATT&CK T1595.002**. El registro de alertas del 8 de octubre contiene **387 alertas de la regla 31151**. Ese recuento refleja activaciones de la regla y no permite calcular cuántos archivos se descargaron.
 
 Para reconstruir el ejercicio comparé las horas, las rutas solicitadas y los códigos HTTP del registro de acceso con los eventos del SIEM. Así pude distinguir el reconocimiento, las descargas y las comprobaciones posteriores a la retirada.
 
@@ -156,8 +156,8 @@ Después de retirar los archivos comprobé que sus rutas devolvían HTTP 404.
 
 | Recurso | Contenido |
 | --- | --- |
-| [Informe de incidente](INCIDENT-REPORT.md) | Cronología, evaluación del impacto y verificación de la remediación |
-| [SSH](configs/ssh/sshd_config.txt) · [Nginx](configs/nginx/nginx-homelab.txt) · [Fail2ban](configs/jail2ban/jail.local.txt) | Plantillas de configuración adaptadas para su publicación |
+| [Informe de incidente](incident-reports/web-exposure.md) | Cronología, evaluación del impacto y verificación de la remediación |
+| [SSH](configs/ssh/sshd_config.example) · [Nginx](configs/nginx/nginx-homelab.example) · [Fail2ban](configs/fail2ban/jail.local.example) | Plantillas de configuración adaptadas para su publicación |
 | [Script de copias](scripts/backup-homelab.sh) | Automatización en Bash |
 | [Capturas](assets/) | Evidencias visuales de las prácticas |
 

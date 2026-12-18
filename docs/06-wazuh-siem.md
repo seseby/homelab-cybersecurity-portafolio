@@ -3,7 +3,7 @@
 ## 🎯 Objetivo
 Desplegar la arquitectura de monitoreo y detección de la **Fase 2 (Blue Team / SIEM)** mediante la integración de un **agente de Wazuh** en el servidor objetivo (`Ubuntu Server`), la centralización y decodificación de registros de acceso web (`/var/log/nginx/access.log`), y la ejecución de auditorías de vulnerabilidades y simulación de ataques de reconocimiento desde **Kali Linux**. Asimismo, se valida el pipeline de ingesta de eventos e investigación de incidentes hasta el análisis forense de los registros estructurados en `/var/ossec/logs/alerts/alerts.json` en el **Wazuh Manager**.
 
-> **Contexto del ejercicio:** los archivos `web.zip` y `README.txt` se dejaron en el webroot **a propósito** para validar la detección y la respuesta. Los hallazgos de la sección 4 describen ese ejercicio controlado, no una brecha real. El informe completo, con cronología y evidencias, está en [INCIDENT-REPORT.md](INCIDENT-REPORT.md).
+> **Contexto del ejercicio:** los archivos `web.zip` y `README.txt` se dejaron en el webroot **a propósito** para validar la detección y la respuesta. Los hallazgos de la sección 4 describen ese ejercicio controlado, no una brecha real. El informe completo, con cronología y evidencias, está en [el informe de incidente](../incident-reports/web-exposure.md).
 
 ---
 
@@ -66,7 +66,7 @@ En el archivo de configuración del agente (`/var/ossec/etc/ossec.conf`), se ase
 </localfile>
 ```
 
-![Descripción de la imagen](assets/imagen27.png)
+![Descripción de la imagen](../assets/imagen27.png)
 
 ## 🔍 3. Auditoría de Seguridad y Reconocimiento desde Kali Linux
 
@@ -247,7 +247,7 @@ sudo grep '"id":"31151"' /var/ossec/logs/alerts/alerts.json | tail -5
 }
 ```
 
-![Descripción de la imagen](assets/imagen28.png)
+![Descripción de la imagen](../assets/imagen28.png)
 ---
 
 ## 🧠 6. Análisis Técnico de la Regla 31151 y MITRE ATT&CK
@@ -283,4 +283,4 @@ curl -skI https://192.168.233.140/README.txt | head -1
 # HTTP/1.1 404 Not Found
 ```
 
-**Resultado clave:** Wazuh detecta el reconocimiento, pero no la descarga de archivos sensibles. Las medidas propuestas (todas pendientes de implementar y validar) y la cronología completa están en [INCIDENT-REPORT.md](INCIDENT-REPORT.md).
+**Resultado clave:** Wazuh detecta el reconocimiento, pero no la descarga de archivos sensibles. Las medidas propuestas (todas pendientes de implementar y validar) y la cronología completa están en [el informe de incidente](../incident-reports/web-exposure.md).
