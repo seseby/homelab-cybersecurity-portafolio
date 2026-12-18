@@ -1,177 +1,176 @@
-# Laboratorio de Ciberseguridad en Ubuntu Server
+<h1 align="center">Homelab de ciberseguridad</h1>
 
-Laboratorio práctico de ciberseguridad defensiva y SecOps enfocado en **hardening de infraestructura Linux**, seguridad web HTTPS, prevención de ataques de fuerza bruta, **monitoreo centralizado con Wazuh SIEM**, correlación de eventos con **MITRE ATT&CK** y **respuesta a incidentes (IR)** con pruebas de restauración.
+<p align="center">Seguridad en Ubuntu Server · Monitorización con Wazuh · Respuesta a incidentes</p>
 
-| Parámetro                       | Detalle                                                                                                                                                                                                                                                         |
-| :------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Estado**                      | ![Estado](https://img.shields.io/badge/Estado-Completado-green)                                                                                                                                                                                               |
-| **Plataforma**                  | VMware Workstation (Host: Windows 11)                                                                                                                                                                                                                           |
-| **Segmentación de Red**         | Subred Virtual Privada (`192.168.233.0/24`)                                                                                                                                                                                                                     |
-| **Nodos & Sistemas Operativos** | • **Ubuntu Server 24.04 LTS** (`192.168.233.140` — Servidor )  <br>• **Kali Linux** (`192.168.233.136` — Auditoría / Pentesting)  <br>• **Wazuh Manager** (`192.168.233.141` — SIEM Centralizado)  <br>• **Windows 10 Host** (`192.168.233.1` — Administración) |
-| **Hardening & Servicios**       | Linux SSH (Ed25519) \| Firewall UFW \| Nginx HTTPS (TLS 1.2/1.3) \| Fail2ban \| Respaldos (Bash + Cron)                                                                                                                                                         |
-| **SIEM & Monitoreo**            | Wazuh Agent & Manager \| Ingesta `access.log` \| Correlación MITRE ATT&CK (T1595.002)                                                                                                                                                                           |
-| **Herramientas de Auditoría**   | Nmap \| Gobuster \| Curl \| OpenSSL                                                                                                                                                                                                                             |
-| **Enfoque / Dominio**           | **Blue Team / SecOps:** Hardening de Infraestructura, Detección de Amenazas y Respuesta a Incidentes (IR)                                                                                                                                                       |
+<p align="center">
+  <img alt="Ubuntu" src="https://img.shields.io/badge/Ubuntu-E95420?logo=ubuntu&amp;style=flat-square&amp;logoColor=white">
+  <img alt="Wazuh" src="https://img.shields.io/badge/Wazuh-005571?logo=wazuh&amp;style=flat-square&amp;logoColor=white">
+  <img alt="NGINX" src="https://img.shields.io/badge/NGINX-009639?logo=nginx&amp;style=flat-square&amp;logoColor=white">
+  <img alt="Bash" src="https://img.shields.io/badge/Bash-252525?logo=gnubash&amp;style=flat-square&amp;logoColor=white">
+</p>
 
+<p align="center">
+  <strong><a href="INCIDENT-REPORT.md">Informe de incidente</a></strong> ·
+  <a href="#hitos-del-laboratorio">Hitos</a> ·
+  <a href="#pruebas-y-evidencias">Evidencias</a> ·
+  <a href="configs/">Configuraciones</a> ·
+  <a href="scripts/">Scripts</a>
+</p>
 
----
+Monté un laboratorio en VMware Workstation para proteger un servidor Ubuntu, centralizar sus registros y comprobar qué actividad podía detectar con Wazuh. El proyecto recorre seis prácticas, desde la configuración de SSH hasta la investigación de una exposición controlada de archivos.
 
-## 🎯 Descripción y Objetivos
+## Caso práctico · Dos archivos accesibles por HTTPS
 
-Este proyecto documenta la implementación, hardening y monitoreo continuo de controles de seguridad en un entorno Linux. El objetivo principal es aplicar el principio de mínimo privilegio, detectar amenazas con Wazuh SIEM y validar técnicamente la respuesta ante accesos no autorizados.
+Durante un ejercicio en la red privada del laboratorio, dejé deliberadamente dos archivos de despliegue en el directorio público de Nginx. Quería comprobar si las alertas del SIEM permitían saber qué archivos se habían descargado.
 
----
+**Wazuh detectó el reconocimiento web. Para confirmar las descargas tuve que consultar el registro de Nginx.**
 
-## 📊 Resumen Ejecutivo
+| Pregunta | Evidencia |
+| --- | --- |
+| ¿Qué detectó Wazuh? | La regla `31151` generó alertas de nivel 10 sobre 15 durante el reconocimiento. |
+| ¿Qué mostraba Nginx? | Las peticiones a `web.zip` y `README.txt` devolvieron HTTP 200 sin generar alertas específicas por las descargas. |
+| ¿Cuánto duró la exposición? | Al menos 7 días y 7 horas entre la primera y la última observación conservadas. |
+| ¿Cómo comprobé el cierre? | Retiré ambos archivos y realicé cuatro comprobaciones independientes. Todas devolvieron HTTP 404. |
 
-* **Hardening SSH:** Autenticación exclusiva por clave asimétrica Ed25519 y desactivación efectiva de contraseñas.
-* **Firewall con UFW:** Política por defecto de denegación (`default deny`) y restricción de acceso SSH únicamente desde direcciones IP autorizadas (administración y auditoría).
-* **Servidor Web HTTPS:** Servidor Nginx con TLS 1.2/1.3, redirección 301 obligatoria y cabeceras de seguridad HTTP activas (`always`).
-* **Prevención de Fuerza Bruta:** Fail2ban monitoreando registros de autenticación (`auth.log`) con bloqueo automático de IPs y lista blanca administrativa (`ignoreip`).
-* **Automatización de Respaldos:** Script en Bash ejecutable por `cron` que empaqueta configuraciones críticas y realiza verificaciones de restauración.
-* **Monitoreo Centralizado SIEM (Wazuh):** Despliegue del agente de Wazuh en Ubuntu Server e ingesta en tiempo real de registros web (`access.log`) vinculados al servidor central (`192.168.233.141`).
-* **Detección de Amenazas y Mapeo MITRE:** Captura automatizada de pruebas de reconocimiento web (Nmap y Gobuster) desde Kali Linux, activando alertas de severidad alta (Regla 31151) y correlación con el marco **MITRE ATT&CK (T1595.002)**.
-* **Respuesta a Incidentes y Remediación:** Ejecución del ciclo de vida completo de incidentes (IR) mitigando la vulnerabilidad de exposición de código mediante la eliminación física de artefactos (`web.zip` y `README.txt`) y re-validación del estado `HTTP 404 Not Found` desde Kali Linux.
+El informe evalúa el impacto del ejercicio como informativo o bajo porque los archivos contenían un sitio estático sin credenciales. El nivel 10 corresponde a la alerta de reconocimiento.
 
----
+**[Leer la cronología, las evidencias y las conclusiones](INCIDENT-REPORT.md)**
 
-## 🏗️ Arquitectura del Laboratorio
+## Arquitectura del laboratorio
 
-```text
-┌─────────────────────────────────┐        ┌─────────────────────────────────┐
-│  Cliente de Administración Win  │        │      Kali Linux (Atacante)      │
-│        IP: 192.168.233.1        │        │       IP: 192.168.233.136       │
-│                                 │        │           User: seby            │
-└────────────────┬────────────────┘        └────────────────┬────────────────┘
-                 │                                          │
-                 │ SSH 22/tcp (restringido por IP)          │ Nmap/Gobuster/Curl
-                 │ HTTP 80 / HTTPS 443                      │
-                 └────────────────────┬─────────────────────┘
-                                      ▼
-                 ┌─────────────────────────────────────────┐
-                 │  Ubuntu Target Server (001)             │
-                 │  IP: 192.168.233.140                    │
-                 ├─────────────────────────────────────────┤
-                 │  • OpenSSH (Hardened - solo Ed25519)    │
-                 │  • UFW (filtro por IP/puerto)           │
-                 │  • Nginx (HTTPS + headers)              │
-                 │  • Fail2ban (análisis de auth.log)      │
-                 │  • Backup & Restore (Bash + cron)       │
-                 │  • /var/log/nginx/access.log            │
-                 │  • Wazuh Agent v4.14.8-1                │
-                 └────────────────────┬────────────────────┘
-                                      │ Logs (Agent → Manager)
-                                      ▼
-                 ┌─────────────────────────────────────────┐
-                 │  Wazuh Manager Server                   │
-                 │  IP: 192.168.233.141                    │
-                 ├─────────────────────────────────────────┤
-                 │  • Wazuh Manager (wazuh-server)         │
-                 │  • Decoder: web-accesslog               │
-                 │  • Motor de reglas y alertas            │
-                 │  • /var/ossec/logs/alerts/              │
-                 │  • Indexer + Dashboard (443)            │
-                 └─────────────────────────────────────────┘
+El diagrama representa la fase de monitorización en la subred privada `192.168.233.0/24`.
+
+```mermaid
+flowchart TD
+    A["Administración · Windows"] -->|SSH restringido| U["Ubuntu Server 24.04 LTS · 192.168.233.140"]
+    K["Kali Linux · 192.168.233.136"] -->|Pruebas web| U
+    U --> N["Nginx · HTTPS"]
+    N --> L["Registro de acceso de Nginx"]
+    L --> W["Agente Wazuh · 001"]
+    W --> M["Wazuh Manager · 192.168.233.141"]
+    M --> D["Alertas y panel de Wazuh"]
 ```
 
+<details>
+<summary><strong>Entorno y flujo de registros</strong></summary>
+
+- **Administración.** Las prácticas documentan clientes Windows y Ubuntu. El hito de UFW utiliza `192.168.233.136` como cliente autorizado. En la fase de monitorización, esa dirección identifica a Kali y la estación Windows figura como `192.168.233.1`.
+- **Servidor.** OpenSSH utiliza claves Ed25519. UFW controla el acceso y Fail2ban analiza `auth.log`. Nginx sirve el sitio web por HTTPS.
+- **Monitorización.** El agente Wazuh lee `/var/log/nginx/access.log`. El servidor central procesa los eventos con el decodificador `web-accesslog` y guarda las alertas en `/var/ossec/logs/alerts/`. El indexador y el panel permiten consultarlas.
+- **Pruebas.** Utilicé Nmap, Gobuster, curl y OpenSSL en el entorno virtualizado para comprobar los servicios y revisar sus respuestas.
+
+</details>
+
+## Hitos del laboratorio
+
+| Documentación | Trabajo realizado |
+| --- | --- |
+| [01 · SSH con claves Ed25519](01-Hardening-Linux-SSH.md) | Verifiqué la configuración efectiva de SSH y el rechazo de conexiones sin clave pública. |
+| [02 · Filtrado de tráfico con UFW](02-Firewall-UFW.md) | Comprobé el acceso desde distintos orígenes con una política de denegación de entrada por defecto. |
+| [03 · HTTPS con Nginx](03-Servicios-Web-HTTPS-Nginx.md) | Configuré TLS 1.2 y 1.3, la redirección de HTTP a HTTPS y las cabeceras de seguridad. |
+| [04 · Protección de SSH con Fail2ban](04-Mitigacion-Fuerza-Bruta-Fail2ban.md) | Revisé el registro de autenticación, las excepciones administrativas y las reglas de bloqueo temporal. |
+| [05 · Copias y restauración](05-Automatizacion-Respaldos-Bash-Cron.md) | Programé copias con Bash y cron, con siete días de retención y una prueba de extracción en un directorio temporal. |
+| [06 · Detección con Wazuh](06-Deteccion-Monitoreo-Wazuh-SIEM.md) | Integré los registros de Nginx en el SIEM y contrasté las alertas con las peticiones originales. |
+
+## Detección con Wazuh
+
+En el [hito 06](06-Deteccion-Monitoreo-Wazuh-SIEM.md) analicé una ráfaga de peticiones web asociada a la técnica **MITRE ATT&CK T1595.002**. El registro de alertas del 8 de octubre contiene **387 alertas de la regla 31151**. Ese recuento refleja activaciones de la regla y no permite calcular cuántos archivos se descargaron.
+
+Para reconstruir el ejercicio comparé las horas, las rutas solicitadas y los códigos HTTP del registro de acceso con los eventos del SIEM. Así pude distinguir el reconocimiento, las descargas y las comprobaciones posteriores a la retirada.
+
+## Pruebas y evidencias
+
+<details>
+<summary><strong>SSH · Rechazo de una conexión sin clave pública</strong></summary>
+
+La prueba sin clave pública permite comprobar el rechazo con `Permission denied (publickey)`.
+
+![SSH · Rechazo de una conexión sin clave pública](assets/imagen11.png)
+
+</details>
+
+<details>
+<summary><strong>UFW · Acceso por origen</strong></summary>
+
+La comprobación distingue los puertos web 80 y 443 del acceso restringido a SSH por el puerto 22.
+
+![UFW · Acceso por origen](assets/imagen21.png)
+
+</details>
+
+<details>
+<summary><strong>Nginx · Redirección y cabeceras</strong></summary>
+
+Revisé la redirección 301 a HTTPS y las cabeceras de la respuesta.
+
+![Nginx · Redirección y cabeceras](assets/imagen22.png)
+
+</details>
+
+<details>
+<summary><strong>Fail2ban · Bloqueo temporal</strong></summary>
+
+La prueba evalúa la reacción ante fallos de autenticación repetidos. La lista de excepciones y las reglas de UFW condicionan el resultado.
+
+![Fail2ban · Bloqueo temporal](assets/imagen23.png)
+
+</details>
+
+<details>
+<summary><strong>Copias · Prueba de recuperación</strong></summary>
+
+Extraje la copia en un directorio temporal para revisar los archivos recuperados sin sobrescribir los originales.
+
+![Copias · Prueba de recuperación](assets/imagen24.png)
+
+</details>
+
+<details>
+<summary><strong>Wazuh · Estado del agente</strong></summary>
+
+Comprobé el estado del agente 001 y la recepción de eventos en el servidor central.
+
+![Wazuh · Estado del agente](assets/imagen25.png)
+
+</details>
+
+<details>
+<summary><strong>Wazuh · Alerta de reconocimiento web</strong></summary>
+
+La regla 31151 identifica la ráfaga de errores web. El registro de acceso permite investigar las peticiones que sí tuvieron éxito.
+
+![Wazuh · Alerta de reconocimiento web](assets/imagen26.png)
+
+</details>
+
+<details>
+<summary><strong>Respuesta · Verificación tras la retirada</strong></summary>
+
+Después de retirar los archivos comprobé que sus rutas devolvían HTTP 404.
+
+![Respuesta · Verificación tras la retirada](assets/imagen20.png)
+
+</details>
+
+## Archivos del repositorio
+
+| Recurso | Contenido |
+| --- | --- |
+| [Informe de incidente](INCIDENT-REPORT.md) | Cronología, evaluación del impacto y verificación de la remediación |
+| [SSH](configs/ssh/sshd_config.txt) · [Nginx](configs/nginx/nginx-homelab.txt) · [Fail2ban](configs/jail2ban/jail.local.txt) | Plantillas de configuración adaptadas para su publicación |
+| [Script de copias](scripts/backup-homelab.sh) | Automatización en Bash |
+| [Capturas](assets/) | Evidencias visuales de las prácticas |
+
+Las plantillas omiten datos sensibles del entorno. Antes de reutilizarlas hay que revisar las rutas, las direcciones autorizadas y las excepciones de cada servicio.
+
+## Lo que aprendí
+
+- **Comprobar la configuración que utiliza el servicio.** Con `sshd -T` revisé los valores efectivos de SSH, incluidos los ajustes de `sshd_config.d/`.
+- **Probar el acceso desde varios clientes.** El orden de las reglas de UFW y las excepciones de Fail2ban pueden cambiar el resultado para una misma IP.
+- **Revisar también las respuestas de error.** En Nginx utilicé `always` para aplicar las cabeceras de seguridad también a las respuestas 4xx y 5xx.
+- **Ensayar la recuperación.** Extraer una copia en una ruta temporal me permitió comprobar qué archivos podía recuperar.
+- **Conservar los registros originales.** Para determinar el alcance de la exposición necesité las respuestas HTTP que no habían generado alertas. Repetir las comprobaciones tras la retirada me permitió documentar el cierre.
+
 ---
 
-## 📚 Hitos del Proyecto
-
-1. **[Hito 01: Hardening de SSH](01-Hardening-Linux-SSH.md)** — Configuración de claves Ed25519, desactivación de accesos por contraseña y verificación de la configuración efectiva en tiempo de ejecución (`sshd -T`).
-2. **[Hito 02: Firewall y Control de Acceso con UFW](02-Firewall-UFW.md)** — Reglas restrictivas por IP de origen, eliminación de redundancias y política global de denegación entrante.
-3. **[Hito 03: Servicios Web Seguros con Nginx y TLS](03-Servicios-Web-HTTPSS-Nginx.md)** — Implementación de certificados TLS, cifrados seguros, redirección HTTP a HTTPS y cabeceras de protección.
-4. **[Hito 04: Prevención de Fuerza Bruta con Fail2ban](04-Mitigacion-Fuerza-Bruta-Fail2ban.md)** — Protección contra ataques de diccionario basada en análisis de logs, jaulas personalizadas y exclusión de la IP administrativa.
-5. **[Hito 05: Respaldos Automatizados y Prueba de Restauración](05-Automatizacion-Respaldos-Bash-Cron.md)** — Script en Bash para empaquetado de datos/configuraciones, programación en `cron` y prueba de extracción de recuperación.
-6. **[Hito 06: Monitoreo SIEM y Auditoría Web con Wazuh](06-Deteccion-Monitoreo-Wazuh-SIEM.md)**  (ver [informe de incidente](INCIDENT-REPORT.md))— Despliegue de agente Wazuh, ingesta de logs de Nginx (`access.log`), auditoría de seguridad con Nmap/Gobuster y detección de eventos en tiempo real con mapeo MITRE ATT&CK (T1595.002).
-
----
-
-## 🧪 Pruebas y Evidencias (Testing & Evidence)
-
-| Control Evaluado          | Escenario de Prueba                                                                                       | Resultado Esperado                                                                       | Evidencia Visual                                 |
-| :------------------------ | :-------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- | :----------------------------------------------- |
-| **SSH Hardening**         | Conexión con `PubkeyAuthentication=no`                                                                    | Rechazo con `Permission denied (publickey)`                                              | ![Descripción de la imagen](assets/imagen11.png) |
-| **UFW Firewall**          | Escaneo de puertos y verificación de tabla                                                                | Solo puertos 80, 443 (Anywhere) y 22 (solo 192.168.233.1, IP de administración) abiertos | ![Descripción de la imagen](assets/imagen21.png) |
-| **Nginx HTTPS**           | Inspección de cabeceras HTTP con `curl -I`                                                                | Redirección 301 a HTTPS y presencia de cabeceras de seguridad                            | ![Descripción de la imagen](assets/imagen22.png) |
-| **Fail2ban**              | Intentos fallidos repetidos por SSH desde Kali (con regla UFW temporal para la prueba, eliminada después) | Bloqueo de la IP atacante y registro en `jail.local`                                     | ![Descripción de la imagen](assets/imagen23.png) |
-| **Respaldos**             | Ejecución de script y descompresión en `/tmp`                                                             | Generación del `.tar.gz` e integridad de archivos comprobada                             | ![Descripción de la imagen](assets/imagen24.png) |
-| **Wazuh SIEM & Ingesta**  | Agente Wazuh monitorizando `/var/log/nginx/access.log`                                                    | Estado del agente `Active` (001) y recepción continua de eventos en el Manager           | ![Descripción de la imagen](assets/imagen25.png) |
-| **Detección Web & MITRE** | Escaneo de directorios con Gobuster y Nmap desde Kali Linux                                               | Alerta de severidad alta (Regla 31151) y correlación con **MITRE ATT&CK T1595.002**      | ![Descripción de la imagen](assets/imagen26.png) |
-| **Remediación & IR**      | Eliminación de `web.zip`/`README.txt` y re-evaluación con `curl`/`Gobuster`                               | Respuesta `HTTP 404 Not Found` y confirmación de cierre de la vulnerabilidad             | ![Descripción de la imagen](assets/imagen20.png) |
-
----
-
-## 📁 Estructura del Repositorio
-
-```text
-homelab-cybersecurity
-│
-├── 01-Hardening-Linux-SSH
-├── 02-Firewall-UFW
-├── 03-Servicios-Web-HTTPS-Nginx
-├── 04-Mitigacion-Fuerza-Bruta-Fail2ban
-├── 05-Automatizacion-Respaldos-Bash-Cron
-│── 06-Deteccion-Monitoreo-Wazuh-SIEM
-├── INCIDENT-REPORT
-├── configs/
-│   ├── jail2ban
-│	│	└── jail.local
-│   ├── nginx
-│	│	└── nginx-homelab
-│   └── ssh
-│		└── sshd_config
-│
-├── scripts/
-│   └── backup-homelab.sh
-│
-├── assets/
-│   
-│
-├── LICENSE
-└── README.md
-```
-
-> **Nota sobre configuraciones:** Los archivos almacenados en la carpeta `configs/` corresponden a plantillas de ejemplo sanitizadas. Se han retirado o neutralizado claves privadas, contraseñas y valores específicos del entorno.
-
----
-
-## 🚀 Hoja de Ruta (Roadmap)
-
-### Fase 1 — Hardening de Infraestructura
-
-- [x] SSH Hardening 
-- [x] UFW Firewall 
-- [x] Nginx + HTTPS -
-- [x]  Fail2ban 
-- [x] Backup & Restore
-
-### Fase 2 — Detección y Monitoreo
-
-- [x] Wazuh SIEM
-
-### Fase 3 — Simulación de Ataques
-
-- [x] Nmap 
-- [x] Gobuster
-
-### Fase 4 — Respuesta a Incidentes
-
-- [x] Incident investigation 
-- [x] Detection → Analysis → Containment → Recovery
----
-
-## 🧠 Lo que aprendí
-
-Este proyecto me ha permitido comprender y poner a prueba los siguientes principios clave:
-
-* **La configuración efectiva debe validarse en runtime:** Un archivo de configuración como `sshd_config` no garantiza el comportamiento final si existen archivos secundarios que lo sobrescriben (`sshd_config.d/`). Evaluar con `sshd -T` es indispensable.
-* **Las reglas de firewall deben probarse desde múltiples orígenes:** Verificar un firewall implica comprobar tanto que la IP autorizada puede conectarse como que cualquier otra IP es bloqueada. 
-* **En UFW el orden de las reglas importa:** se evalúan de arriba abajo y gana la primera que coincide. Por eso el `REJECT` que Fail2ban inserta para una IP se aplica aunque exista un `ALLOW` posterior para esa misma IP.
-* **Las cabeceras de seguridad requieren la directiva `always`:** En Nginx, si no se especifica `always;` al definir las cabeceras `add_header`, estas no se enviarán en páginas de error (4xx/5xx).
-* **Un respaldo solo es válido si se ha probado su restauración:** La creación de archivos `.tar.gz` es únicamente la mitad del proceso; comprobar la integridad en una extracción de prueba es lo que garantiza la recuperación.
-* **La visibilidad centralizada (SIEM) transforma registros dispersos en inteligencia de amenazas:** Ingestar telemetría en Wazuh permite correlacionar ráfagas de escaneo y mapearlas automáticamente al marco **MITRE ATT&CK (T1595.002)** para detectar tácticas de reconocimiento en tiempo real.
-* **El ciclo de Respuesta a Incidentes exige re-validar la remediación:** Identificar una brecha no es suficiente; el ciclo de vida del incidente solo se cierra tras la contención y la verificación mediante re-escaneo (`curl -I` / `Gobuster`) confirmando el estado `HTTP 404 Not Found`.
-* **Los controles de seguridad deben ser medibles y reproducibles:** Documentar los comandos de verificación y las salidas reales aporta transparencia y rigor técnico a la administración de sistemas.
-
----
+**[Ionut Sebastian Cristea](https://github.com/seseby)** · Estudiante de ASIR · [Portfolio académico](https://github.com/seseby/ASIR)
